@@ -93,7 +93,9 @@
       "map.closed": "อาทิตย์ปิดทำการ",
       "footer.line": "นครเครื่องกรองน้ำ · นครศรีธรรมราช",
       "callbar": "โทรหาเรา",
-      "totop": "กลับขึ้นด้านบน"
+      "totop": "กลับขึ้นด้านบน",
+      "gallery.prev": "รูปก่อนหน้า",
+      "gallery.next": "รูปถัดไป"
     },
     en: {
       "meta.title": "Nakhon Water Filter | Water filters throughout southern Thailand",
@@ -188,7 +190,9 @@
       "map.closed": "Sunday closed",
       "footer.line": "Nakhon Water Filter · Nakhon Si Thammarat",
       "callbar": "Call the shop",
-      "totop": "Back to top"
+      "totop": "Back to top",
+      "gallery.prev": "Previous photo",
+      "gallery.next": "Next photo"
     }
   };
 
@@ -357,6 +361,8 @@
     placeShopPhoto();
   }
 
+  initGallery();
+
   var toTop = document.querySelector(".to-top");
 
   function syncToTop() {
@@ -373,6 +379,74 @@
         behavior: motionQuery.matches ? "auto" : "smooth"
       });
     });
+  }
+
+  function initGallery() {
+    var gallery = document.querySelector("[data-gallery]");
+    if (!gallery) return;
+    var photos = Array.prototype.slice.call(gallery.querySelectorAll(".gallery-photo"));
+    if (!photos.length) return;
+    var index = 0;
+    var timer = 0;
+
+    function place() {
+      var count = photos.length;
+      photos.forEach(function (photo, i) {
+        var delta = i - index;
+        if (delta > count / 2) delta -= count;
+        if (delta < -count / 2) delta += count;
+        if (delta >= -2 && delta <= 2) photo.setAttribute("data-pos", String(delta));
+        else photo.removeAttribute("data-pos");
+      });
+    }
+
+    function stop() {
+      if (timer) window.clearInterval(timer);
+      timer = 0;
+    }
+
+    function start() {
+      stop();
+      if (motionQuery.matches) return;
+      timer = window.setInterval(function () {
+        step(1, false);
+      }, 5000);
+    }
+
+    function step(dir, fromUser) {
+      index = (index + dir + photos.length) % photos.length;
+      place();
+      if (fromUser) start();
+    }
+
+    gallery.querySelector(".gallery-prev").addEventListener("click", function () {
+      step(-1, true);
+    });
+    gallery.querySelector(".gallery-next").addEventListener("click", function () {
+      step(1, true);
+    });
+    photos.forEach(function (photo, i) {
+      photo.addEventListener("click", function () {
+        if (photo.getAttribute("data-pos") === "0") return;
+        index = i;
+        place();
+        start();
+      });
+    });
+    gallery.addEventListener("pointerenter", function (event) {
+      if (event.pointerType === "mouse") stop();
+    });
+    gallery.addEventListener("pointerleave", function (event) {
+      if (event.pointerType === "mouse") start();
+    });
+    if (typeof motionQuery.addEventListener === "function") {
+      motionQuery.addEventListener("change", function () {
+        if (motionQuery.matches) stop();
+        else start();
+      });
+    }
+    place();
+    start();
   }
 
   function initMapGuard() {
